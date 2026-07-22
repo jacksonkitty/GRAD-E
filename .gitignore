@@ -427,3 +427,10 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+# Don't send the private dir
+.claude
+
+# the GRAD+E local layer is off-git by design (tooling §4.5)
+.grade/local/
+.grade/**/*.lock
