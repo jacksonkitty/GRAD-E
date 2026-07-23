@@ -8,7 +8,8 @@ param(
     [switch]$Docker,
     [switch]$RebuildImage,
     [switch]$SkipArchive,
-    [switch]$Ephemeral
+    [switch]$Ephemeral,
+    [switch]$DevContainer
 )
 
 $ErrorActionPreference = "Stop"
@@ -16,7 +17,11 @@ $ErrorActionPreference = "Stop"
 $WorkRoot = "C:\work"
 $ProjectDir = "$WorkRoot\$Name"
 $ArchiveDir = "$WorkRoot\archive"
-$ImageName = "claude-dev-base"
+# Container flavor: classic hand-rolled Ubuntu base (user 'dev'), or -DevContainer —
+# the Microsoft devcontainers .NET base (user 'vscode'). Separate image names, so
+# both flavors coexist on the same host.
+$ContainerUser = if ($DevContainer) { "vscode" } else { "dev" }
+$ImageName = if ($DevContainer) { "claude-devc-base" } else { "claude-dev-base" }
 $ContainerName = "claude-dev-$($Name.ToLower())"
 
 # ============================================================
@@ -196,6 +201,57 @@ WORKDIR /workspace
 ENTRYPOINT ["/entrypoint.sh"]
 '@
 
+    if ($DevContainer) {
+        # Devcontainer flavor: same workspace contract, Microsoft base image
+        # (https://github.com/devcontainers/images/tree/main/src/dotnet).
+        # The base ships the .NET 10 SDK, git, curl, sudo, locales, and the
+        # non-root 'vscode' user; we add the side-by-side 8/9 SDKs, node +
+        # Claude Code, tmux, gosu, and python3. If the 1-10.0 tag is not yet
+        # published for your region/registry, drop to 1-9.0-bookworm.
+        $dockerfile = @'
+FROM mcr.microsoft.com/devcontainers/dotnet:1-10.0-bookworm
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    tmux gosu unzip python3 python3-venv python3-pip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Side-by-side .NET SDKs 8 and 9 alongside the image's 10 (stack expects 8/9/10)
+RUN curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
+    && chmod +x /tmp/dotnet-install.sh \
+    && /tmp/dotnet-install.sh --channel 8.0 --install-dir /usr/share/dotnet \
+    && /tmp/dotnet-install.sh --channel 9.0 --install-dir /usr/share/dotnet \
+    && rm /tmp/dotnet-install.sh
+
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
+
+# nvm + Node.js 18/20/22 (system-wide) + Claude Code CLI under default node 22
+ENV NVM_DIR=/usr/local/nvm
+RUN mkdir -p ${NVM_DIR} \
+    && curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash \
+    && . ${NVM_DIR}/nvm.sh \
+    && nvm install 18 \
+    && nvm install 20 \
+    && nvm install 22 \
+    && nvm alias default 22 \
+    && nvm cache clear
+
+RUN echo 'export NVM_DIR="/usr/local/nvm"' >> /etc/bash.bashrc \
+    && echo '[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"' >> /etc/bash.bashrc \
+    && echo 'export PATH="$HOME/.dotnet/tools:$PATH"' >> /etc/bash.bashrc
+
+RUN . ${NVM_DIR}/nvm.sh && npm install -g @anthropic-ai/claude-code
+
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+WORKDIR /workspace
+
+ENTRYPOINT ["/entrypoint.sh"]
+'@
+    }
+
     Set-Content -Path "$ProjectDir\Dockerfile" -Value $dockerfile -NoNewline
 
     # Write entrypoint.sh with LF line endings
@@ -257,6 +313,11 @@ fi
 cd /workspace
 exec gosu dev /bin/bash -l
 '@
+
+    if ($DevContainer) {
+        # Same entrypoint contract, devcontainer user: the base image ships 'vscode'.
+        $entrypoint = $entrypoint.Replace('dev:dev', "${ContainerUser}:${ContainerUser}").Replace('/home/dev', "/home/$ContainerUser").Replace('gosu dev', "gosu $ContainerUser")
+    }
 
     $utf8NoBom = New-Object System.Text.UTF8Encoding $false
     [System.IO.File]::WriteAllText("$ProjectDir\entrypoint.sh", $entrypoint.Replace("`r`n", "`n"), $utf8NoBom)
@@ -387,7 +448,7 @@ $rmFlag = if ($Ephemeral) { " --rm" } else { "" }
 $runScript = @"
 # Run script for claude-dev project: $Name
 # Terminal 1: Run this script
-# Terminal 2: docker exec -it -u dev $ContainerName /bin/bash -l
+# Terminal 2: docker exec -it -u $ContainerUser $ContainerName /bin/bash -l
 # Restart:    docker start -ai $ContainerName
 chcp 65001 | Out-Null
 docker run -it$rmFlag ``
@@ -395,7 +456,7 @@ docker run -it$rmFlag ``
     --env-file "$ProjectDir\.env" ``
     -v "$ProjectDir\source:/source:ro" ``
     -v "$ProjectDir\out:/workspace" ``
-    -v "$ProjectDir\remotehome:/home/dev" ``
+    -v "$ProjectDir\remotehome:/home/$ContainerUser" ``
     $ImageName
 "@
 
@@ -444,7 +505,7 @@ Write-Host "  Run script:      $WorkRoot\Run-$Name.ps1" -ForegroundColor White
 Write-Host ""
 Write-Host "Usage:" -ForegroundColor Cyan
 Write-Host "  Terminal 1:  $WorkRoot\Run-$Name.ps1" -ForegroundColor White
-Write-Host "  Terminal 2:  docker exec -it -u dev $ContainerName /bin/bash -l" -ForegroundColor White
+Write-Host "  Terminal 2:  docker exec -it -u $ContainerUser $ContainerName /bin/bash -l" -ForegroundColor White
 Write-Host ""
 
 if ($needsKeyEdit) {
