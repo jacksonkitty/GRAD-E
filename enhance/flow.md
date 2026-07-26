@@ -43,6 +43,15 @@ But the store is **passive** — it is the *medium*, not the *channel*. A medium
 - **capture-on-dispel** = the merge-back (drain-on-teardown)
 - **inherit-on-spawn** = the merge-forward (load-on-spawn)
 
+**What drains and loads is a *fraction*, not everything — the information-flow ladder.** Information escalates through homes, and only a fraction crosses each wall; most correctly dies at the rung it entered. The rungs, and who each serves:
+
+- **context** — the clone's working reasoning. Most of it stays here and dies on pop; that is correct, not loss.
+- **file, ambient and agent-owned** — two files, two jobs. `memory.md` is *same-session continuity* (`--resume` after an interrupt — the **same** clone resuming, not a hand-off; distinct from `park`, which is a deliberate terminal verdict). `gather.md` is the *intake pool* — rough-typed tasks and work-items, whose **primary** consumer is Groom (it shapes them into spirals); `grade knowledge` is a **secondary** consumer that *raids* the pool for its findings-fraction. *(`gather.md` is the pre-tool rung of this pool: an ambient agent file before the portal owns capture. Once projectServer's Gather box exists (M3), the same pool becomes the managed substrate `local/store/gather.jsonl` — same pool, same consumers (Groom primary, knowledge raids), promoted from a plain file to the store's one-substrate the board count reads. The file is the floor; the `.jsonl` is what it climbs into, per the substrate model — not a competing home.)*
+- **managed store** (`grade knowledge`, from M4) — the sorted tier the pool feeds; human sorts and decides.
+- **served / external** — the project's human (serve), then outside-the-project (M5 project serve, M6 knowledge serve).
+
+The consequence for the wiring: **drain-on-teardown moves the successor-relevant fractions** (`gather.md`, the managed store) — *not* `memory.md`, which is same-clone continuity and has no successor to merge into. **load-on-spawn** hydrates a fresh clone from those fractions. So "a clone's knowledge reaches the next clone" (M4.5 criterion) means the *gather pool and the store*, specifically — the filter is part of the mechanism, not an afterthought. Draining everything (including `memory.md` detritus) would flood the successor; draining nothing is the Meeseeks failure. The right fraction is the design.
+
 That failure, stated in these terms: **capture never fired (the clone dispelled without merging back — pure Meeseeks, learning lost on pop), so cold-read had nothing to inherit.** The two "problems" (capture didn't happen; restart lost advancement) are the **two ends of one missing wire.** The store was there; the wiring was not.
 
 *Corollary the run proved:* the store existing does not cause self-use. It built capture, portfolio, and the command surface and then operated the *old* way for four milestones — because nothing in the flow *pulled* the new capabilities into use. Self-adoption is not a one-time event (it happened once, at the M2 spine, and stopped); it must be a property the flow enforces at every boundary. **The mechanism existing ≠ the mechanism being used.**

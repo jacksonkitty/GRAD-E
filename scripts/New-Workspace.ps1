@@ -258,12 +258,19 @@ ENTRYPOINT ["/entrypoint.sh"]
     $entrypoint = @'
 #!/bin/bash
 
-# Copy source from read-only mount to working directory (as root, before switching user)
-if [ -d "/source" ] && [ "$(ls -A /source 2>/dev/null)" ]; then
-    echo "Copying source to /workspace..."
+# Seed /workspace from the read-only /source ONLY when the workspace is empty.
+# The empty-guard is MANDATORY (tooling §6): /workspace is a persisted bind mount,
+# so on a restart it carries the run's live git state — an unconditional cp -a
+# would clobber refs/HEAD/index/reflog with /source's provision-time snapshot
+# (objects survive, refs revert: the looks-like-lost-work signature).
+if [ -d "/source" ] && [ "$(ls -A /source 2>/dev/null)" ] && [ ! "$(ls -A /workspace 2>/dev/null)" ]; then
+    echo "Seeding empty /workspace from /source..."
     cp -a /source/. /workspace/
     chown -R dev:dev /workspace
     echo "Done. Working on a local copy — host files are untouched."
+elif [ -d "/source" ] && [ "$(ls -A /source 2>/dev/null)" ]; then
+    echo "/workspace already populated — resuming, NOT re-seeding (empty-guard, tooling §6)."
+    chown -R dev:dev /workspace
 else
     echo "No source mounted at /source — starting with empty workspace."
     chown -R dev:dev /workspace

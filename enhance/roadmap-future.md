@@ -1,6 +1,6 @@
 # roadmap-future.md — the conceptual layer + the verdict act (M13–M16)
 
-**Version:** 0.6.10 · **Status:** *conceptual layer is load-bearing; M13–M16 is provisional (shape known, content not).*
+**Version:** 0.6.11 · **Status:** *conceptual layer is load-bearing; M13–M16 is provisional (shape known, content not).*
 
 <!--
 Two things live here: (1) the fractal conceptual layer — how spirals, arcs, and the whole

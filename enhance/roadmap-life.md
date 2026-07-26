@@ -1,6 +1,6 @@
 # roadmap-life.md — the payload act (M9–M12)
 
-**Version:** 0.6.10 · **Status:** *provisional — architectural neighborhood, not a plan.*
+**Version:** 0.6.11 · **Status:** *provisional — architectural neighborhood, not a plan.*
 
 <!--
 Read only when the arc reaches it. This is the saga's ACT phase, and an Act phase is
@@ -30,6 +30,22 @@ So the honest register is: **"I don't know the exact words yet, but the path run
 ## The prerequisite that gates the whole act
 
 **A working, populated knowledge serve (M6) is the precondition for M9+.** The M9+ projects are knowledge-heavy — philosophy especially is pure knowledge-work; a Twitch bot and a game accrete their own project-knowledge. They can only become real portfolio citizens once the standing cross-project store is *real and populated*, because "what did prior work learn" is their substrate, not a convenience. This is why M6 (server-stage knowledge) is load-bearing far beyond its own arc, and why the M4 roll-forward gap matters (it feeds M6, which feeds this act).
+
+## The arc's shape — earned from the fractal, content still provisional
+
+There is now a **named shape** for M9–M12 — not a route (content firms on arrival, always), but the *roles* the four milestones play, because Life is the saga's **Act** arc and its milestones rhyme the loop one level down (Act's own G→R→A→D). The shape is legitimate to state; the exact content of each is not, and stays loose.
+
+- **M9 — *Gather*: the family-scoped surface.** A website that aggregates the operator's own domains — the house, the projects, the budgets — into one place. **Family-scoped**: less personal than a private tool, not public — a small trusted audience. It is the arc's Gather because it *pulls the operator's domains together*, and it is the natural first Life project because it **composes what M0–M8 already built** (projectServer for projects, the knowledge serve, the Widget Engine for the surface) rather than requiring anything new. The **Budgeting widget** rides here — it is one of the domains the dashboard aggregates, not a milestone of its own. Lowest external-integration risk, highest reuse: the safe first real-work project, which de-risks the engine before M10 bets a heavier product on it.
+
+- **M10 — *Research*: OpenDesk (build the content instrument).** A content-driven desktop workspace for creators — an **AppBar event-host** that receives signals (Twitch, YouTube, local media, plugins) and summons contextual tools, overlays, and windows in response. It is the arc's Research because it is the *instrument you will create with* — you build the tool before the content operation runs on it. **Do not underestimate the real-time integration weight here:** the event-host core (live platform APIs, chat moderation, playback-synchronized controls, plugin coordination) is a substantial backbone, which is why it follows the low-stakes M9 dashboard rather than leading. The general, hard part is the **event-host**; the AppBar is its face (deliverable-and-instance, the same shape as the Widget Engine at M7). Its audience is wider than M9's — creator/public-facing — so the scope has widened one step. *(Full working spec held in the operator's notes; this doc names the role, not the build.)*
+
+- **M11 — *Act*: run the stream and the channel.** The Twitch stream + the YouTube channel — the actual content operation. This is the **Act-of-Act**, the most *doing* point in the whole saga: not a thing you build but a thing you **operate**, ongoing, on the instrument M10 delivered. It is legitimately the least tool-shaped milestone in the arc — Act milestones *operate*, they don't construct — which is exactly why it reads differently from its neighbors and why its content is the least specifiable in advance.
+
+- **M12 — *Determine* (= Test): the metrics tools.** Tools for tracking Twitch/YouTube metrics — because **Determine is Test**, and you cannot render a verdict on the content operation without the surface to *see* by. M12 builds the measurement instrument for M11's operation, exactly the way saga-Determine (M13) opens by building the instrument that assesses. This is the arc's Determine landing precisely where the fractal predicts, and it hands directly into M13: the Determine-of-the-Act-arc sits against the opening of the Determine-arc, and the measurement mindset it establishes is the on-ramp to assessing the whole saga.
+
+That the real work (run the stream, then measure it) *landed on* Act-then-Determine without being forced there is evidence the saga structure is generative, not decorative — the rhyme predicted the roles and the actual work filled them in agreement. **The scope gradient** (family → creator → public content → measurement) and **the G→R→A→D rhyme** are the same ordering seen two ways; a well-formed arc reads coherently on both axes at once.
+
+**Still provisional, on purpose.** The *shape* above is earned (roles, ordering, the two organizing axes). The *content* of each milestone — the exact dashboard, the exact OpenDesk build, the exact metrics — firms only on arrival, like every milestone. Naming the roles is not the antipattern; claiming the routes would be. Below, the architecture-neighborhood is the *how* these shapes get built.
 
 ## Architectural neighborhood — coordinates, not milestones
 
