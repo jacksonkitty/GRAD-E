@@ -1,6 +1,6 @@
 # roadmap-life.md — the payload act (M9–M12)
 
-**Version:** 0.6.11 · **Status:** *provisional — architectural neighborhood, not a plan.*
+**Version:** 0.6.14 · **Status:** *provisional — architectural neighborhood, not a plan.*
 
 <!--
 Read only when the arc reaches it. This is the saga's ACT phase, and an Act phase is
@@ -41,7 +41,7 @@ There is now a **named shape** for M9–M12 — not a route (content firms on ar
 
 - **M11 — *Act*: run the stream and the channel.** The Twitch stream + the YouTube channel — the actual content operation. This is the **Act-of-Act**, the most *doing* point in the whole saga: not a thing you build but a thing you **operate**, ongoing, on the instrument M10 delivered. It is legitimately the least tool-shaped milestone in the arc — Act milestones *operate*, they don't construct — which is exactly why it reads differently from its neighbors and why its content is the least specifiable in advance.
 
-- **M12 — *Determine* (= Test): the metrics tools.** Tools for tracking Twitch/YouTube metrics — because **Determine is Test**, and you cannot render a verdict on the content operation without the surface to *see* by. M12 builds the measurement instrument for M11's operation, exactly the way saga-Determine (M13) opens by building the instrument that assesses. This is the arc's Determine landing precisely where the fractal predicts, and it hands directly into M13: the Determine-of-the-Act-arc sits against the opening of the Determine-arc, and the measurement mindset it establishes is the on-ramp to assessing the whole saga.
+- **M12 — *Determine* (= Test): the metrics tools.** Tools for tracking Twitch/YouTube metrics — because **Determine is Test**, and you cannot render a verdict on the content operation without the surface to *see* by. M12 builds the measurement instrument for M11's operation, exactly the way saga-Determine (M13) opens by building the instrument that assesses. This is the arc's Determine landing precisely where the fractal predicts, and it hands directly into M13: the Determine-of-the-Act-arc sits against the opening of the Determine-arc, and the measurement mindset it establishes is the on-ramp to assessing the whole saga. *(This is the **determination surface** — the one that began as a portal object at M3 and climbed through diff/metrics/widgets — now pointed at real-work content: the same "you can't verdict without the surface to see by" principle, one arc up, its domain the stream and the channel instead of a spiral. `../emerge/roadmap.md`, "determination climbs.")*
 
 That the real work (run the stream, then measure it) *landed on* Act-then-Determine without being forced there is evidence the saga structure is generative, not decorative — the rhyme predicted the roles and the actual work filled them in agreement. **The scope gradient** (family → creator → public content → measurement) and **the G→R→A→D rhyme** are the same ordering seen two ways; a well-formed arc reads coherently on both axes at once.
 

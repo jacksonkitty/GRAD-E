@@ -1,8 +1,10 @@
 # GRAD+E — Runner
 
-**Version:** 0.6.11 · the outer layer — orchestration of agents and containers across projects
+**Version:** 0.6.14 · the outer layer — orchestration of agents and containers across projects
 
-> **Status: BUILT to a walking skeleton in M4.** This document was the M4 build target, written normative-but-provisional — and a clean-room run built it: **block/resume, dumb-client/smart-query selection, the serial frontier-drain walk, resume-time staleness routing, and the claim/teardown gate all executed and passed** (against a labeled *container abstraction* — a fake, not real Docker). The one part still unexecuted is the **real-`docker` membrane**: live container orchestration needs a real host (the proof ceiling, codified into M4). The spots that were marked **⚠ provisional** were validated or corrected by the run rather than cargo-culted. The genuinely-open forks (the store's exact queryable shape — resolved far enough to build; the contribution-to-a-living-system reconcile — still open, needs a real upstream) were validated or left explicitly open by the run.
+> **Status — whose?** *A prior run's, not yours.* This banner records what **one clean-room run** reached; it is **not a claim about the repo you are reading it in.** Check your own `state.json` and `src/` before treating any of it as already-built — a later run found this document claiming a built runner while its own tree had no `Grade.Runner` project at all, and had to catch the banner to avoid trusting it. **Read status lines as another run's history; read the rest of this document as your spec.**
+>
+> **That run: BUILT to a walking skeleton in M4.** This document was the M4 build target, written normative-but-provisional — and that run built it: **block/resume, dumb-client/smart-query selection, the serial frontier-drain walk, resume-time staleness routing, and the claim/teardown gate all executed and passed** (against a labeled *container abstraction* — a fake, not real Docker). The one part still unexecuted is the **real-`docker` membrane**: live container orchestration needs a real host (the proof ceiling, codified into M4). The spots that were marked **⚠ provisional** were validated or corrected by the run rather than cargo-culted. The genuinely-open forks (the store's exact queryable shape — resolved far enough to build; the contribution-to-a-living-system reconcile — still open, needs a real upstream) were validated or left explicitly open by the run.
 
 ---
 

@@ -1,6 +1,6 @@
 # GRAD+E — The Method (`sdlc`)
 
-**Version:** 0.6.11 · the innermost layer — the lifecycle itself
+**Version:** 0.6.14 · the innermost layer — the lifecycle itself
 **Part of:** the GRAD+E document set (see `overview.md`). This is the **method**, true regardless of tooling. The test it must pass: **you could follow it with a notebook and git.** Anything naming a language, a state machine, or a gate substrate belongs in `tooling.md`.
 
 First runnable version. The pipeline, the phases, the verdict outcomes, and the git model are settled enough to run a real spiral. A few things remain deliberately open (§12) — but they're flagged as *run-discovered*, not unfinished: they're the questions practice answers, not argument.
@@ -98,6 +98,8 @@ A second, informal stop exists everywhere: if something *feels* wrong, halt to D
 - **Correctness send-back** — the behavior is wrong; the tests may change.
 - **Quality send-back** — the behavior is *right* and the tests are **green and FROZEN**; the agent may not weaken or rewrite a test to make a cleaner implementation pass — it must refactor *under* the green set. This is the human's escape hatch for green-but-ugly that slips past the required Act-refactor movement.
 The reason is a first-class mode on the verdict, not a free-text note the agent might misread — because a quality send-back misread as correctness lets the agent rewrite the tests, defeating the point.
+
+**A close names nothing that follows it.** A verdict seals *this* spiral and stops there; `close-milestone` takes no argument and opens nothing (`tooling.md` §2). Neither act queues, proposes, or names the next unit of work — and an agent reporting a verdict does not append "next up is X." What comes next is a **separate decision, made later, by the human**: forming and Readying the next anchor is Groom's (§1), and opening it is a gate of its own. Naming it at the close quietly converts a verdict into a commitment and lets the agent do anchor-forming by suggestion — the softest version of the thing the open gate exists to prevent. The gap after a close is a real, wanted state, not an omission to be helpfully filled: it is where the walkthrough happens, where a spec patch can land, and where the restart-to-adopt fires.
 
 ---
 
@@ -221,13 +223,13 @@ Earlier versions fixed exactly two human guards (open, verdict) and let "everyth
 **Gating is a policy, set per run.** Each seam's *human* gate has a policy:
 - **blocking** — the gate stops progress until satisfied (the default).
 - **permissive** — advisory; it doesn't block, but the agent may escalate it.
-- **deferred** — the gate is **still fired through the tool**, and the tool **still holds it**: the agent's proposal is recorded and the spiral proceeds, but the human's confirmation is *owed* and is collected in a batch (below). The gate's satisfaction is postponed, never waived.
+- **deferred** — the agent **never fires the gate verb**. It advances the spiral *provisionally* into a **pending** state using its own verbs (`take`, `propose` — `tooling.md` §2), and the operator renders the real verdict later against the batch. The gate is *unrendered*, never waived: the spiral proceeds, the ruling is owed, and milestone-close refuses while any pending remains.
 
 > **No policy removes a human gate.** There is no disposition under which a human gate ceases to exist, and no path by which the agent reaches the far side of one by *not calling* it. Every human gate is invoked through the tool on every run, under every preset; what a policy changes is **when the human's confirmation is collected** — now, or batched at the boundary — never **whether** it is. A gate a policy could delete is not a gate; it is a suggestion with a stern name. (This is the same reasoning as `tooling §2`: the load-bearing thing is the spine's actor-check, not the caller's good behaviour — and an actor-check cannot fire on a call that was never made.)
 
 Named presets (run templates) over those per-seam policies:
 - **always-ask** — every human gate blocking. Maximum control.
-- **autonomous** (the "let it run" batch mode) — human gates **deferred**: the agent drives open→verdict without stopping for a decision at each seam, **calling every gate through the tool as it goes**, and the tool holds each one as a proposal awaiting confirmation. The run flows; the confirmations accumulate; the human answers them as a batch (below). The inviolable machine gates still hold throughout — **it cannot ship red** — and the deferred human confirmations **must be collected before the milestone can close.**
+- **autonomous** (the "let it run" batch mode) — human gates **deferred**: the agent moves take→propose→take without stopping for a decision at each seam, **never calling a gate verb** — each `propose` stages a recommendation and clears the active spiral, so the next can be taken. The run flows; the pendings accumulate as a *chain* (the one-active-spiral rule serializes them, so the operator drains a narrative rather than a pile); the operator renders the **full** verdict on each — Accept, Park, Abandon, or Send-back, never a flattened yes/no — or bulk-accepts the chain. The inviolable machine gates still hold throughout — **it cannot ship red** — and the pendings **must be drained before the milestone can close.**
 - **soft** — human gates at Research/Act permissive (flow, escalate when needed), open and verdict blocking.
 
 Per-task **overrides** adjust the next gate(s): `tighten-once` / `tighten-sticky` (raise strictness), `loosen-once` (lower it — **human gates only; machine gates are inviolable**). All overrides are logged.
