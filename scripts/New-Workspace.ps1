@@ -9,7 +9,8 @@ param(
     [switch]$RebuildImage,
     [switch]$SkipArchive,
     [switch]$Ephemeral,
-    [switch]$DevContainer
+    [switch]$DevContainer,
+    [switch]$KickoffPrompt
 )
 
 $ErrorActionPreference = "Stop"
@@ -19,9 +20,13 @@ $ProjectDir = "$WorkRoot\$Name"
 $ArchiveDir = "$WorkRoot\archive"
 # Container flavor: classic hand-rolled Ubuntu base (user 'dev'), or -DevContainer —
 # the Microsoft devcontainers .NET base (user 'vscode'). Separate image names, so
-# both flavors coexist on the same host.
+# both flavors coexist on the same host. The names are also distinct from
+# New-GradeWorkspace's: THIS script's entrypoint is baked into the image and must
+# match the /workspace/<run name> mount contract (RUN_NAME via .env), while
+# New-GradeWorkspace mounts its own entrypoint over the image default — sharing
+# an image name would let one script's baked default betray the other's containers.
 $ContainerUser = if ($DevContainer) { "vscode" } else { "dev" }
-$ImageName = if ($DevContainer) { "claude-devc-base" } else { "claude-dev-base" }
+$ImageName = if ($DevContainer) { "claude-devc-ws-base" } else { "claude-dev-ws-base" }
 $ContainerName = "claude-dev-$($Name.ToLower())"
 
 # ============================================================
@@ -258,22 +263,33 @@ ENTRYPOINT ["/entrypoint.sh"]
     $entrypoint = @'
 #!/bin/bash
 
-# Seed /workspace from the read-only /source ONLY when the workspace is empty.
-# The empty-guard is MANDATORY (tooling §6): /workspace is a persisted bind mount,
-# so on a restart it carries the run's live git state — an unconditional cp -a
-# would clobber refs/HEAD/index/reflog with /source's provision-time snapshot
-# (objects survive, refs revert: the looks-like-lost-work signature).
-if [ -d "/source" ] && [ "$(ls -A /source 2>/dev/null)" ] && [ ! "$(ls -A /workspace 2>/dev/null)" ]; then
-    echo "Seeding empty /workspace from /source..."
-    cp -a /source/. /workspace/
-    chown -R dev:dev /workspace
+# Working root: /workspace/<run name> — the persisted bind mount target.
+# RUN_NAME arrives via the container env (.env). Without it we fall back to
+# /workspace, LOUDLY: the bind mount lives at /workspace/<run name>, so a
+# fallback tree is container-local and NOT persisted.
+DEST="/workspace/${RUN_NAME}"
+if [ -z "$RUN_NAME" ]; then
+    echo "WARNING: RUN_NAME is not set — using /workspace, which is NOT the persisted run dir."
+    DEST="/workspace"
+fi
+mkdir -p "$DEST"
+
+# Seed the run dir from the read-only /source ONLY when it is empty.
+# The empty-guard is MANDATORY (tooling §6): the run dir is a persisted bind
+# mount, so on a restart it carries the run's live git state — an unconditional
+# cp -a would clobber refs/HEAD/index/reflog with /source's provision-time
+# snapshot (objects survive, refs revert: the looks-like-lost-work signature).
+if [ -d "/source" ] && [ "$(ls -A /source 2>/dev/null)" ] && [ ! "$(ls -A "$DEST" 2>/dev/null)" ]; then
+    echo "Seeding empty $DEST from /source..."
+    cp -a /source/. "$DEST"/
+    chown -R dev:dev "$DEST"
     echo "Done. Working on a local copy — host files are untouched."
 elif [ -d "/source" ] && [ "$(ls -A /source 2>/dev/null)" ]; then
-    echo "/workspace already populated — resuming, NOT re-seeding (empty-guard, tooling §6)."
-    chown -R dev:dev /workspace
+    echo "$DEST already populated — resuming, NOT re-seeding (empty-guard, tooling §6)."
+    chown -R dev:dev "$DEST"
 else
-    echo "No source mounted at /source — starting with empty workspace."
-    chown -R dev:dev /workspace
+    echo "No source mounted at /source — starting with empty run dir."
+    chown -R dev:dev "$DEST"
 fi
 
 # Ensure dev owns their home
@@ -317,7 +333,7 @@ if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ] && [ ! -f /home/dev/.claude.json ]; then
 fi
 
 # Switch to dev user — gosu passes the TTY cleanly
-cd /workspace
+cd "$DEST"
 exec gosu dev /bin/bash -l
 '@
 
@@ -393,7 +409,9 @@ if ($oauthToken) {
     }
 }
 
-$envContent = ($authLines + @("GIT_USER_NAME=$gitName", "GIT_USER_EMAIL=$gitEmail")) -join "`n"
+# RUN_NAME tells the (image-baked, run-agnostic) entrypoint which /workspace/<name>
+# dir is this container's persisted bind mount.
+$envContent = ($authLines + @("GIT_USER_NAME=$gitName", "GIT_USER_EMAIL=$gitEmail", "RUN_NAME=$Name")) -join "`n"
 
 Set-Content -Path "$ProjectDir\.env" -Value $envContent
 
@@ -462,14 +480,16 @@ docker run -it$rmFlag ``
     --name $ContainerName ``
     --env-file "$ProjectDir\.env" ``
     -v "$ProjectDir\source:/source:ro" ``
-    -v "$ProjectDir\out:/workspace" ``
+    -v "$ProjectDir\out:/workspace/$Name" ``
     -v "$ProjectDir\remotehome:/home/$ContainerUser" ``
     $ImageName
 "@
 
 Set-Content -Path "$WorkRoot\Run-$Name.ps1" -Value $runScript
 
-# --- Step 8: Generate kickoff prompt ---
+# --- Step 8: Generate kickoff prompt (opt-in via -KickoffPrompt) ---
+
+if ($KickoffPrompt) {
 
 $kickoffPath = "$Source\launch\kickoff-template.md"
 if (-not (Test-Path $kickoffPath)) {
@@ -483,11 +503,11 @@ $kickoffTemplate = Get-Content -Path $kickoffPath -Raw
 $promptBlock = ($kickoffTemplate -split '(?m)^---\s*$')[1].Trim()
 
 # Fill what we can derive; the remaining {{...}} brackets are the human's to complete.
-# Single-source workspace: the method and the work are the same tree (/workspace in-container).
+# Single-source workspace: the method and the work are the same tree (the run dir).
 $promptBlock = $promptBlock `
     -replace '\{\{Run name\}\}',    $Name `
-    -replace '\{\{method root\}\}', '/workspace' `
-    -replace '\{\{work root\}\}',   '/workspace'
+    -replace '\{\{method root\}\}', "/workspace/$Name" `
+    -replace '\{\{work root\}\}',   "/workspace/$Name"
 
 Write-Host ""
 Write-Host "═══════════════════════════════════════════════════════════" -ForegroundColor Magenta
@@ -499,6 +519,8 @@ Write-Host ""
 Write-Host "═══════════════════════════════════════════════════════════" -ForegroundColor Magenta
 Write-Host " Fill the remaining {{...}} brackets above, then paste into the run." -ForegroundColor DarkGray
 Write-Host "═══════════════════════════════════════════════════════════" -ForegroundColor Magenta
+}
+
 }
 
 # --- Step 9: Print summary ---

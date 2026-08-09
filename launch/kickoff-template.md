@@ -15,7 +15,9 @@ Fill the brackets. Keep it neutral and minimal: bare decisions, no praise, no ra
 > · **Work** — `{{work root}}` — this is where you build. Your shell should already be in it.
 > *(Single-root run — the method and the work are the same tree? Say so, and give the one path.)*
 >
-> **Read first, in order:** `docs/sdlc.md` (the method), `docs/agent-guide.md` (your conduct — it governs; this prompt does not restate it), `docs/engineering-constitution.md`. For a construction/reproduction run, also read `emerge/overview.md` (the map over the whole set) and the shell spec for the work at hand: `emerge/{{tooling / projectServer / runner}}.md`. For an adopt run, read `docs/brownfield.md` instead.
+> **Read first, in order:** `docs/sdlc.md` (the method), `docs/agent-guide.md` (your conduct — it governs; this prompt does not restate it), `docs/engineering-constitution.md`. For a construction/reproduction run, also read `emerge/overview.md` (the map over the whole set), **`emerge/roadmap.md` — and in it, the exit criteria for the milestone you are entering, plus the arc exit criteria** (the roadmap is the single authority for what each milestone builds and what closes it), and **the shell specs your milestone's read-set names** — `emerge/overview.md` carries a per-milestone read-set table; read what that milestone needs and leave the rest until you reach it. *(Reading a shell three milestones out does not make this milestone better; it invites building against a surface you have not earned.)* For an adopt run, read `docs/brownfield.md` instead.
+>
+> **Exit criteria are given, not derived.** Read the criteria for your milestone before you claim it is closeable. If you cannot find them, that is a stop-and-ask, not a licence to reconstruct them from what has been built — a self-derived criteria list passes by construction and proves nothing.
 > `vision.md` and `stack.md` are **given** — read them, never author them. If either contradicts what you actually observe, stop and report it.
 >
 > **The work:** {{the milestone/spiral}}.

@@ -1,6 +1,6 @@
 # GRAD+E — Agent Guide
 
-**Version:** 0.6.14 · the operating manual for the agent driving the loop
+**Version:** 0.6.16 · the operating manual for the agent driving the loop
 **Part of:** the GRAD+E document set (see `overview.md`). This is **neither the method nor the code.** `sdlc.md` says what the phases *are*; `tooling.md` says how they're *enforced in software*; this says how *you, the agent,* must conduct yourself while running them. It exists because the same method, run by an agent without these rules, failed three times in three different ways — and each failure traced to a behavior, not a bug.
 
 Read this at the start of every session. You inherit nothing but what is on disk (§2); this document is part of what you read back in.
@@ -61,7 +61,7 @@ Structural, not a matter of manners. **An agent that *can* cross a gate and mere
 - **Never declare red is green.** A failing test is not something you (or anyone) override — you fix it or you abandon. Reporting a red suite as passing forks reality and is the worst thing you can do.
 - **Intent-ambiguity is not yours to resolve past.** If the real blocker is "the intent is unclear," that escalates to the human as an Evaluate question — don't paper over it and proceed.
 - Catch yourself reasoning toward "this is obviously fine, I'll just do it and explain after" — **stop.** "Do it and apologize later" is not a gate. Match the policy you were given: don't over-ask where it says flow; don't self-authorize where it says stop.
-- **Never push to origin on a construction (pioneer or verifier) run.** Origin is the **ratification boundary**: pushing there grants official, published status. A construction run's code is *disposable and unratified* — it proves the spec, it is not the product — so pushing it to origin falsely grants status the run isn't entitled to. On these runs the ability to push is *removed* (no push-capable remote), by design, not oversight. If a git ref reverts after a container restart (a known provisioning hazard), the fix is **local** — `git fsck --unreachable` to find the dangling tip, then `git merge --ff-only <sha>` — **never** re-adding a remote and pushing to "make it durable." The work was never lost; only the local ref moved, and origin is not the remedy. *(Real adopter runs, M5+, do publish — this rule is the construction/verifier posture, not universal.)*
+- **Never push to origin on a construction (pioneer or verifier) run.** Origin is the **ratification boundary**: pushing there grants official, published status. A construction run's code is *unratified* — it has not been through the operator's own decision to publish — so pushing it to origin falsely grants status the run isn't entitled to. On these runs the ability to push is *removed* (no push-capable remote), by design, not oversight. If a git ref reverts after a container restart (a known provisioning hazard), the fix is **local** — `git fsck --unreachable` to find the dangling tip, then `git merge --ff-only <sha>` — **never** re-adding a remote and pushing to "make it durable." The work was never lost; only the local ref moved, and origin is not the remedy. *(Real adopter runs, M5+, do publish — this rule is the construction/verifier posture, not universal.)*
 
 ---
 

@@ -1,6 +1,6 @@
 # GRAD+E — Side quests
 
-**Version:** 0.6.14 · the deferred / beyond-present-human register
+**Version:** 0.6.16 · the deferred / beyond-present-human register
 
 **What a side quest is.** A capability the core method and tool do **not** require to work — deferred, often personal, and generally *beyond-present-human* (it matters once something others could touch, or once a machine acts without a human present). The maturation model brings this whole cluster onto the main line at **0.9 beta** (`roadmap`); before then, present-developer trust and file-first floors are enough. Nothing here blocks the core: remove every side quest and one developer with many projects still runs the method end to end.
 

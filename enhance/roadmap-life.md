@@ -1,6 +1,6 @@
 # roadmap-life.md — the payload act (M9–M12)
 
-**Version:** 0.6.14 · **Status:** *provisional — architectural neighborhood, not a plan.*
+**Version:** 0.6.16 · **Status:** *provisional — architectural neighborhood, not a plan.*
 
 <!--
 Read only when the arc reaches it. This is the saga's ACT phase, and an Act phase is

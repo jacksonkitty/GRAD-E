@@ -34,7 +34,6 @@ The first two are the **same build, at different points in the doc lifecycle** �
 
 ## Prerequisites
 
-- **Fresh machine?** `scripts/Initialize-GradeHost.ps1` does the standing setup in one pass: creates `C:\src\repos` and `C:\work`, clones this repo (development branch), stages the provisioning scripts into `C:\work`, and walks the subscription-token setup below.
 - **PowerShell** (Windows).
 - **.NET** — required on the host for the native path; baked into the image for the container path.
 - **Docker Desktop** — only if you're using `-Docker` (always, for `New-Workspace`).
@@ -53,11 +52,11 @@ The first two are the **same build, at different points in the doc lifecycle** �
 New-Workspace.ps1 -Source <per scenario> -Name <RunName> -Docker -RebuildImage -SkipArchive
 ```
 
-Creates `C:\work\<RunName>\` with **`source/`** (a copy of `-Source`, mounted read-only), **`out/`** (the agent's work, persisted to the host), **`remotehome/`** (the container's `/home/dev`, persisted across restarts), and **`data/`** (the persisted knowledge mount — where the store lives so findings outlive the container, per `emerge/roadmap.md` M0.5 and `emerge/runner.md` §2; seed it to hand a run prior captured knowledge). Builds `claude-dev-base` if missing, writes `.env` and `Run-<RunName>.ps1`, git-inits the source, prints a kickoff prompt.
+Creates `C:\work\<RunName>\` with **`source/`** (a copy of `-Source`, mounted read-only), **`out/`** (the agent's work, persisted to the host — mounted in-container at `/workspace/<RunName>/`), **`remotehome/`** (the container's `/home/dev`, persisted across restarts), and — optionally — a folder you seed with prior captured knowledge. **There is no required knowledge volume:** `out/` is host-persisted and the store lives inside it, so the persisted-path contract is already met (`emerge/runner.md`). Seed a folder only when you want to hand a run material from outside; nothing needs one to survive teardown.. Builds `claude-dev-base` if missing, writes `.env` and `Run-<RunName>.ps1`, git-inits the source, prints a kickoff prompt.
 
-**The flags.** `-Docker` builds/uses the container (omit to just stage folders). `-RebuildImage` forces an image rebuild — needed the first time, whenever the Dockerfile changes, and periodically on its own merits: the image bakes the Claude Code CLI (and, for `New-Workspace`, the entrypoint) at build time, so a stale image means stale auth/onboarding behavior. `-SkipArchive` leaves your other `C:\work\*` workspaces alone; **without it the script zips and then deletes them** into `C:\work\archive`. `-Ephemeral` adds `--rm` so the container self-deletes on exit (you can't restart it; `out/` still persists). `-DevContainer` swaps the hand-rolled Ubuntu base for the Microsoft devcontainers .NET image (container user `vscode` instead of `dev`; separate image `claude-devc-base`, so both flavors coexist — use `-u vscode` with `docker exec` there).
+**The flags.** `-Docker` builds/uses the container (omit to just stage folders). `-RebuildImage` forces an image rebuild — needed the first time, whenever the Dockerfile changes, and periodically on its own merits: the image bakes the Claude Code CLI (and, for `New-Workspace`, the entrypoint) at build time, so a stale image means stale auth/onboarding behavior. `-SkipArchive` leaves your other `C:\work\*` workspaces alone; **without it the script zips and then deletes them** into `C:\work\archive`. `-Ephemeral` adds `--rm` so the container self-deletes on exit (you can't restart it; `out/` still persists).
 
-Start it (Terminal 1): `C:\work\<RunName>\Run-<RunName>.ps1`. You land as `dev` in `/workspace`, a writable copy; `/source` stays read-only.
+Start it (Terminal 1): `C:\work\<RunName>\Run-<RunName>.ps1`. You land as `dev` in **`/workspace/<RunName>/`** — the run directory, a writable copy; `/source` stays read-only. *(The run segment is in-container only: on the host `out\` is still the tree root, so promote and every host-side habit are unchanged.)*
 
 ---
 
@@ -87,7 +86,7 @@ The manifest is the run's composition:
 
 Layout: `C:\work\<Name>\out\{payload, grade, repos\<name>}`. Each repo is an independent clone — no host-linked worktrees, no shared `.git`.
 
-**The flags.** Same as above, `-DevContainer` included. Note `-Docker` is **opt-in** here: without it you get the folders provisioned and the tool installed, and you run natively.
+**The flags.** Same four as above. Note `-Docker` is **opt-in** here: without it you get the folders provisioned and the tool installed, and you run natively.
 
 **Invoking the tool.** The isolated install means bare `grade` isn't on PATH. Either add it for the session —
 ```powershell
@@ -122,7 +121,7 @@ It reads the sources, reports its understanding, and **stops for your go before 
 **Starting the agent:** `claude`, or `claude --dangerously-skip-permissions` to run without per-action prompts.
 > **The honest disclaimer.** `--dangerously-skip-permissions` removes Claude Code's action-by-action guardrails, and a container is *isolation, not a security boundary you should trust against hostile code.* For a sandbox you control, running a codebase building itself from your own spec, this is a reasonable convenience — but it's your call. The standard disclaimers about Claude Code, `--dangerously-skip-permissions`, and Docker-as-sandbox all apply. Do your own due diligence.
 
-**(Optional) tmux + a second shell.** `tmux` (preinstalled) keeps a long run alive; a second shell into the same container is `docker exec -it -u dev claude-dev-<runname> /bin/bash -l` (`-u vscode` for `-DevContainer` workspaces). Restart a stopped container with `docker start -ai claude-dev-<runname>`. The tmux config has mouse mode and `prefix + P` to save the scrollback to a file.
+**(Optional) tmux + a second shell.** `tmux` (preinstalled) keeps a long run alive; a second shell into the same container is `docker exec -it -u dev claude-dev-<runname> /bin/bash -l`. Restart a stopped container with `docker start -ai claude-dev-<runname>`. The tmux config has mouse mode and `prefix + P` to save the scrollback to a file.
 
 ---
 

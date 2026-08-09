@@ -37,7 +37,8 @@ param(
     [switch]$RebuildImage,
     [switch]$SkipArchive,
     [switch]$Ephemeral,
-    [switch]$DevContainer
+    [switch]$DevContainer,
+    [switch]$KickoffPrompt
 )
 
 $ErrorActionPreference = "Stop"
@@ -98,12 +99,12 @@ function Write-KickoffPrompt {
     # Fill what we can derive; the remaining {{...}} brackets are the human's to complete.
     # Manifest workspace: the method is the payload tree; the work root is derivable
     # only when the manifest names exactly one work repo.
-    $methodRoot = if ($Docker) { '/workspace/payload' } else { Join-Path $ProjectDir 'out\payload' }
+    $methodRoot = if ($Docker) { "/workspace/$RunName/payload" } else { Join-Path $ProjectDir 'out\payload' }
     $promptBlock = $promptBlock `
         -replace '\{\{Run name\}\}',    $RunName `
         -replace '\{\{method root\}\}', $methodRoot
     if ($mf.repos -and @($mf.repos).Count -eq 1) {
-        $workRoot = if ($Docker) { "/workspace/repos/$($mf.repos[0].name)" } else { Join-Path $ProjectDir "out\repos\$($mf.repos[0].name)" }
+        $workRoot = if ($Docker) { "/workspace/$RunName/repos/$($mf.repos[0].name)" } else { Join-Path $ProjectDir "out\repos\$($mf.repos[0].name)" }
         $promptBlock = $promptBlock -replace '\{\{work root\}\}', $workRoot
     }
 
@@ -244,7 +245,7 @@ if (-not $Docker) {
         }
     }
 
-    Write-KickoffPrompt -PayloadPath $PayloadSource -RunName $Name
+    if ($KickoffPrompt) { Write-KickoffPrompt -PayloadPath $PayloadSource -RunName $Name }
 
     Write-Host ""
     Write-Host "Done! Workspace '$Name' is ready (no container)." -ForegroundColor Green
@@ -637,6 +638,9 @@ if __name__ == "__main__":
     main()
 '@
 
+# Nest the provisioner's working root under the run name (matches the bind mount).
+$provisionPy = $provisionPy.Replace('WORKSPACE = "/workspace"', ('WORKSPACE = "/workspace/' + $Name + '"'))
+
 $utf8NoBom = New-Object System.Text.UTF8Encoding $false
 [System.IO.File]::WriteAllText("$ProjectDir\provision.py", $provisionPy.Replace("`r`n", "`n"), $utf8NoBom)
 
@@ -694,6 +698,9 @@ fi
 cd "$(ls -d /workspace/repos/*/ 2>/dev/null | head -n1 || echo /workspace)"
 exec gosu dev /bin/bash -l
 '@
+
+# Nest the working root under the run name — the bind mount target is /workspace/<Name>.
+$entrypoint = $entrypoint.Replace('/workspace', "/workspace/$Name")
 
 if ($DevContainer) {
     # Same entrypoint contract, devcontainer user: the base image ships 'vscode'.
@@ -779,16 +786,16 @@ docker run -it$rmFlag ``
     -v "$ProjectDir\provision.py:/provision.py:ro" ``
     -v "$ProjectDir\shelf:/mnt/shelf:ro" ``
     -v "$ProjectDir\manifest.json:/mnt/manifest.json:ro" ``
-    -v "$ProjectDir\out:/workspace" ``
+    -v "$ProjectDir\out:/workspace/$Name" ``
     -v "$ProjectDir\remotehome:/home/$ContainerUser" ``
     $ImageName
 "@
 
 Set-Content -Path "$WorkRoot\Run-$Name.ps1" -Value $runScript
 
-# --- Kickoff prompt ---
+# --- Kickoff prompt (opt-in via -KickoffPrompt) ---
 
-Write-KickoffPrompt -PayloadPath $PayloadSource -RunName $Name
+if ($KickoffPrompt) { Write-KickoffPrompt -PayloadPath $PayloadSource -RunName $Name }
 
 # --- Summary ---
 
@@ -801,15 +808,15 @@ Write-Host "  Run script:      $WorkRoot\Run-$Name.ps1" -ForegroundColor White
 Write-Host ""
 Write-Host "  Shelf:           $ProjectDir\shelf" -ForegroundColor White
 Write-Host "  Manifest:        $ProjectDir\manifest.json" -ForegroundColor White
-Write-Host "  Workspace:       $ProjectDir\out  ->  /workspace" -ForegroundColor White
+Write-Host "  Workspace:       $ProjectDir\out  ->  /workspace/$Name" -ForegroundColor White
 Write-Host ""
 Write-Host "Layout inside container:" -ForegroundColor Cyan
-Write-Host "  /workspace/payload/    method docs (read-only by convention)" -ForegroundColor White
+Write-Host "  /workspace/$Name/payload/    method docs (read-only by convention)" -ForegroundColor White
 if ($mf.grade) {
-    Write-Host "  /workspace/grade/      grade source (built + installed to PATH)" -ForegroundColor White
+    Write-Host "  /workspace/$Name/grade/      grade source (built + installed to PATH)" -ForegroundColor White
 }
 foreach ($repo in $mf.repos) {
-    Write-Host "  /workspace/repos/$($repo.name)/" -ForegroundColor White
+    Write-Host "  /workspace/$Name/repos/$($repo.name)/" -ForegroundColor White
 }
 Write-Host ""
 Write-Host "Usage:" -ForegroundColor Cyan

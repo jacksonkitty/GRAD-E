@@ -1,6 +1,6 @@
 # GRAD+E — The Project Server (`projectServer`)
 
-**Version:** 0.6.14 · the outermost layer — the method **at scale**, and the human flow coordinator
+**Version:** 0.6.16 · the outermost layer — the method **at scale**, and the human flow coordinator
 **Part of:** the GRAD+E document set (see `overview.md`). projectServer wraps `tooling`, which wraps `sdlc`. It plays two roles at once: it is the **most optional** layer (you can run the whole method against local files with no server at all), *and*, when present, it is the **human flow coordinator** — the surface the funnel (Gather/Groom) and the verdict (Determine) are driven through. Those aren't in tension: **files are the floor; projectServer is an optional uplift over them.**
 
 **The test this document must pass:** *remove it and every single project still works.* It holds because the state lives in **files**, not in the server — remove projectServer and the file-direct clients (the CLI and the native desktop client) and the method keep working; you only lose the web view and the uplift conveniences (backup, share, team, multi-machine). The defining constraint still holds: **this layer may never enforce a gate or track a fact that `tooling` doesn't already** — it *coordinates and surfaces*; the spine *enforces and writes git*; the method *defines.*

@@ -1,6 +1,6 @@
 # GRAD+E — Overview
 
-**Version:** 0.6.14 · the map over the document set
+**Version:** 0.6.16 · the map over the document set
 
 Read this first. It owns nothing in detail; it exists so the other documents make sense together — what each is, how they nest, what order to build them in, and the cross-cutting truths.
 
@@ -152,3 +152,17 @@ Still genuinely open (run-discovered, needs a real domain): **anchor-forming in 
 - Running the method by hand → `sdlc.md`.
 - Building or driving the agent → this, `sdlc.md`, `agent-guide.md` (and `tooling.md` when touching the tool).
 - The portfolio surface → all four shells (`sdlc`/`tooling`/`projectServer`/`runner`).
+
+**Reading by milestone — the construction arc.** The component docs are already milestone-scoped; nothing said so, and runs were reading the whole set at every boot. Read what your milestone needs and leave the rest until you reach it. Nothing is hidden — it is sequenced.
+
+| Milestone | Read | Not yet |
+|---|---|---|
+| **M1** | `../docs/sdlc`, `../docs/agent-guide`, `roadmap`, **`tooling` §7** (the operating-layer enumeration) | `projectServer`, `runner`, the rest of `tooling` |
+| **M2** | above + **`tooling`** (full — spine, gates, control surface) | `projectServer`, `runner` |
+| **M3** | above + **`projectServer`** | `runner` |
+| **M4** | above + **`runner`** | — |
+| **M4.5** | above + `../enhance/roadmap-moonshot`, `../enhance/flow` | — |
+
+`templates` is milestone-agnostic — consult it when you need a starting shape, never as a read-set obligation. `side-quests` is a **register**, not a read: consult it when something you are about to build may already be deferred there. `../docs/commentary` is the operator's, never a run's.
+
+**Why this is not merely convenience.** A milestone's read-set is part of what "at this milestone's earned clarity" means. Reading `runner` at M1 does not make M1 better — it invites building against a surface three milestones away, which is the diagonal's own failure mode arriving through the reading list.
