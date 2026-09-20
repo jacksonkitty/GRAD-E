@@ -10,7 +10,9 @@ param(
     [switch]$SkipArchive,
     [switch]$Ephemeral,
     [switch]$DevContainer,
-    [switch]$KickoffPrompt
+    [switch]$KickoffPrompt,
+    [ValidateSet('docker','wslc')]
+    [string]$Engine = 'docker'
 )
 
 $ErrorActionPreference = "Stop"
@@ -28,6 +30,21 @@ $ArchiveDir = "$WorkRoot\archive"
 $ContainerUser = if ($DevContainer) { "vscode" } else { "dev" }
 $ImageName = if ($DevContainer) { "claude-devc-ws-base" } else { "claude-dev-ws-base" }
 $ContainerName = "claude-dev-$($Name.ToLower())"
+
+# Container engine: docker (default) or wslc — Microsoft's WSL Containers
+# (docker-compatible CLI, WSL 2.9.3+ preview; no Docker Desktop needed).
+# Same Dockerfiles, mounts, and run-script verbs either way. The wslc path is
+# UNPROVEN until a throwaway workspace passes the live punch list: restart
+# (`start -ai`), `--env-file`, and `:ro` Windows-path mounts.
+if ($Docker) {
+    if (-not (Get-Command $Engine -ErrorAction SilentlyContinue)) {
+        Write-Error "Container engine '$Engine' not found on PATH$(if ($Engine -eq 'wslc') { ' (wslc needs the WSL 2.9.3+ preview)' })."
+        return
+    }
+    if ($Engine -eq 'wslc') {
+        Write-Host "NOTE: -Engine wslc is preview — restart/mount semantics unproven here; live-proof a throwaway workspace before a real run." -ForegroundColor Yellow
+    }
+}
 
 # ============================================================
 # PART 1: MAKE WORKSPACE (always runs)
@@ -112,7 +129,7 @@ if (-not $Docker) {
 
 # --- Step 4: Ensure base image exists ---
 
-$imageExists = docker images -q $ImageName 2>$null
+$imageExists = & $Engine images -q $ImageName 2>$null
 $shouldBuild = (-not $imageExists) -or $RebuildImage
 
 if ($shouldBuild) {
@@ -345,10 +362,10 @@ exec gosu dev /bin/bash -l
     $utf8NoBom = New-Object System.Text.UTF8Encoding $false
     [System.IO.File]::WriteAllText("$ProjectDir\entrypoint.sh", $entrypoint.Replace("`r`n", "`n"), $utf8NoBom)
 
-    Write-Host "Building Docker image '$ImageName'..." -ForegroundColor Cyan
-    docker build -t $ImageName $ProjectDir
+    Write-Host "Building image '$ImageName' via $Engine..." -ForegroundColor Cyan
+    & $Engine build -t $ImageName $ProjectDir
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "Docker build failed."
+        Write-Error "Image build failed ($Engine)."
         return
     }
     Write-Host "Image '$ImageName' built successfully." -ForegroundColor Green
@@ -471,12 +488,12 @@ git -C "$ProjectDir\source" commit -m "Initial commit"
 $rmFlag = if ($Ephemeral) { " --rm" } else { "" }
 
 $runScript = @"
-# Run script for claude-dev project: $Name
+# Run script for claude-dev project: $Name (engine: $Engine)
 # Terminal 1: Run this script
-# Terminal 2: docker exec -it -u $ContainerUser $ContainerName /bin/bash -l
-# Restart:    docker start -ai $ContainerName
+# Terminal 2: $Engine exec -it -u $ContainerUser $ContainerName /bin/bash -l
+# Restart:    $Engine start -ai $ContainerName
 chcp 65001 | Out-Null
-docker run -it$rmFlag ``
+$Engine run -it$rmFlag ``
     --name $ContainerName ``
     --env-file "$ProjectDir\.env" ``
     -v "$ProjectDir\source:/source:ro" ``
@@ -529,12 +546,12 @@ Write-Host ""
 Write-Host "Done! Project '$Name' is ready." -ForegroundColor Green
 Write-Host ""
 Write-Host "  Project folder:  $ProjectDir" -ForegroundColor White
-Write-Host "  Docker image:    $ImageName" -ForegroundColor White
+Write-Host "  Image ($Engine): $ImageName" -ForegroundColor White
 Write-Host "  Run script:      $WorkRoot\Run-$Name.ps1" -ForegroundColor White
 Write-Host ""
 Write-Host "Usage:" -ForegroundColor Cyan
 Write-Host "  Terminal 1:  $WorkRoot\Run-$Name.ps1" -ForegroundColor White
-Write-Host "  Terminal 2:  docker exec -it -u $ContainerUser $ContainerName /bin/bash -l" -ForegroundColor White
+Write-Host "  Terminal 2:  $Engine exec -it -u $ContainerUser $ContainerName /bin/bash -l" -ForegroundColor White
 Write-Host ""
 
 if ($needsKeyEdit) {

@@ -38,7 +38,9 @@ param(
     [switch]$SkipArchive,
     [switch]$Ephemeral,
     [switch]$DevContainer,
-    [switch]$KickoffPrompt
+    [switch]$KickoffPrompt,
+    [ValidateSet('docker','wslc')]
+    [string]$Engine = 'docker'
 )
 
 $ErrorActionPreference = "Stop"
@@ -53,6 +55,22 @@ $ContainerUser = if ($DevContainer) { "vscode" } else { "dev" }
 $ImageName     = if ($DevContainer) { "claude-devc-base" } else { "claude-dev-base" }
 $ContainerName = "claude-dev-$($Name.ToLower())"
 $ManifestDir   = Split-Path -Parent (Resolve-Path $Manifest)
+
+# Container engine: docker (default) or wslc — Microsoft's WSL Containers
+# (docker-compatible CLI, WSL 2.9.3+ preview; no Docker Desktop needed).
+# Same Dockerfiles, mounts, and run-script verbs either way. The wslc path is
+# UNPROVEN until a throwaway workspace passes the live punch list: restart
+# (`start -ai`), `--env-file`, `:ro` Windows-path mounts, and — specific to
+# THIS script — the single-file bind of entrypoint-grade.sh over /entrypoint.sh.
+if ($Docker) {
+    if (-not (Get-Command $Engine -ErrorAction SilentlyContinue)) {
+        Write-Error "Container engine '$Engine' not found on PATH$(if ($Engine -eq 'wslc') { ' (wslc needs the WSL 2.9.3+ preview)' })."
+        return
+    }
+    if ($Engine -eq 'wslc') {
+        Write-Host "NOTE: -Engine wslc is preview — restart/mount semantics (incl. the single-file entrypoint bind) unproven here; live-proof a throwaway workspace first." -ForegroundColor Yellow
+    }
+}
 
 $mf = Get-Content -Path $Manifest -Raw | ConvertFrom-Json
 
@@ -323,7 +341,7 @@ Copy-Item -Path $Manifest -Destination "$ProjectDir\manifest.json" -Force
 
 # --- Ensure base image ---
 
-$imageExists = docker images -q $ImageName 2>$null
+$imageExists = & $Engine images -q $ImageName 2>$null
 $shouldBuild = (-not $imageExists) -or $RebuildImage
 
 if ($shouldBuild) {
@@ -453,10 +471,10 @@ exec /bin/bash -l
     $utf8NoBom = New-Object System.Text.UTF8Encoding $false
     [System.IO.File]::WriteAllText("$ProjectDir\entrypoint.sh", $defaultEntrypoint.Replace("`r`n", "`n"), $utf8NoBom)
 
-    Write-Host "Building Docker image '$ImageName'..." -ForegroundColor Cyan
-    docker build -t $ImageName $ProjectDir
+    Write-Host "Building image '$ImageName' via $Engine..." -ForegroundColor Cyan
+    & $Engine build -t $ImageName $ProjectDir
     if ($LASTEXITCODE -ne 0) {
-        Write-Error "Docker build failed."
+        Write-Error "Image build failed ($Engine)."
         return
     }
     Write-Host "Image '$ImageName' built successfully." -ForegroundColor Green
@@ -769,17 +787,17 @@ Set-Content -Path "$ProjectDir\.env" -Value $envContent
 $rmFlag = if ($Ephemeral) { " --rm" } else { "" }
 
 $runScript = @"
-# Run script for GRAD+E workspace: $Name
+# Run script for GRAD+E workspace: $Name (engine: $Engine)
 # Terminal 1: Run this script
-# Terminal 2: docker exec -it -u $ContainerUser $ContainerName /bin/bash -l
-# Restart:    docker start -ai $ContainerName
+# Terminal 2: $Engine exec -it -u $ContainerUser $ContainerName /bin/bash -l
+# Restart:    $Engine start -ai $ContainerName
 #
 # To add a repo later:
 #   1. Edit $ProjectDir\manifest.json (add entry to "repos")
 #   2. For local repos: git clone --bare <source> $ProjectDir\shelf\<name>
 #   3. Restart the container — provision.py picks up new entries automatically.
 chcp 65001 | Out-Null
-docker run -it$rmFlag ``
+$Engine run -it$rmFlag ``
     --name $ContainerName ``
     --env-file "$ProjectDir\.env" ``
     -v "$ProjectDir\entrypoint-grade.sh:/entrypoint.sh" ``
@@ -803,7 +821,7 @@ Write-Host ""
 Write-Host "Done! Workspace '$Name' is ready." -ForegroundColor Green
 Write-Host ""
 Write-Host "  Project folder:  $ProjectDir" -ForegroundColor White
-Write-Host "  Docker image:    $ImageName" -ForegroundColor White
+Write-Host "  Image ($Engine): $ImageName" -ForegroundColor White
 Write-Host "  Run script:      $WorkRoot\Run-$Name.ps1" -ForegroundColor White
 Write-Host ""
 Write-Host "  Shelf:           $ProjectDir\shelf" -ForegroundColor White
@@ -821,7 +839,7 @@ foreach ($repo in $mf.repos) {
 Write-Host ""
 Write-Host "Usage:" -ForegroundColor Cyan
 Write-Host "  Terminal 1:  $WorkRoot\Run-$Name.ps1" -ForegroundColor White
-Write-Host "  Terminal 2:  docker exec -it -u $ContainerUser $ContainerName /bin/bash -l" -ForegroundColor White
+Write-Host "  Terminal 2:  $Engine exec -it -u $ContainerUser $ContainerName /bin/bash -l" -ForegroundColor White
 Write-Host ""
 Write-Host "Adding a repo later:" -ForegroundColor Cyan
 Write-Host "  1. Edit $ProjectDir\manifest.json" -ForegroundColor White

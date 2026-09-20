@@ -34,9 +34,10 @@ The first two are the **same build, at different points in the doc lifecycle** �
 
 ## Prerequisites
 
+- **Fresh machine?** `scripts/Initialize-GradeHost.ps1` does the standing setup in one pass: creates `C:\src\repos` and `C:\work`, clones this repo (development branch), stages the provisioning scripts into `C:\work`, and walks the subscription-token setup below.
 - **PowerShell** (Windows).
 - **.NET** — required on the host for the native path; baked into the image for the container path.
-- **Docker Desktop** — only if you're using `-Docker` (always, for `New-Workspace`).
+- **Docker Desktop** — only if you're using `-Docker` (always, for `New-Workspace`) **and** the default engine. With **`-Engine wslc`** (Microsoft's WSL Containers, `wslc.exe`, WSL 2.9.3+ preview) the same containers run with no Docker Desktop at all — same Dockerfiles, mounts, and run-script verbs. Preview status: live-proof a throwaway workspace (restart via `start -ai`, `--env-file`, `:ro` mounts, and `New-GradeWorkspace`'s single-file entrypoint bind) before a real run.
 - **Auth — either route; the scripts pick up whichever your host environment has:**
   - **Subscription (Pro/Max):** run `claude setup-token` once on the host (one browser approval; the token lasts about a year), set the printed token as `CLAUDE_CODE_OAUTH_TOKEN` in your user environment. Every workspace then starts authenticated — no per-workspace browser login.
   - **API key:** set `ANTHROPIC_API_KEY` (`sk-ant-…`), or fill in the placeholder the script writes to `.env`.
@@ -52,9 +53,9 @@ The first two are the **same build, at different points in the doc lifecycle** �
 New-Workspace.ps1 -Source <per scenario> -Name <RunName> -Docker -RebuildImage -SkipArchive
 ```
 
-Creates `C:\work\<RunName>\` with **`source/`** (a copy of `-Source`, mounted read-only), **`out/`** (the agent's work, persisted to the host — mounted in-container at `/workspace/<RunName>/`), **`remotehome/`** (the container's `/home/dev`, persisted across restarts), and — optionally — a folder you seed with prior captured knowledge. **There is no required knowledge volume:** `out/` is host-persisted and the store lives inside it, so the persisted-path contract is already met (`emerge/runner.md`). Seed a folder only when you want to hand a run material from outside; nothing needs one to survive teardown.. Builds `claude-dev-base` if missing, writes `.env` and `Run-<RunName>.ps1`, git-inits the source, prints a kickoff prompt.
+Creates `C:\work\<RunName>\` with **`source/`** (a copy of `-Source`, mounted read-only), **`out/`** (the agent's work, persisted to the host — mounted in-container at `/workspace/<RunName>/`), **`remotehome/`** (the container's `/home/dev`, persisted across restarts), and — optionally — a folder you seed with prior captured knowledge. **There is no required knowledge volume:** `out/` is host-persisted and the store lives inside it, so the persisted-path contract is already met (`emerge/runner.md`). Seed a folder only when you want to hand a run material from outside; nothing needs one to survive teardown.. Builds `claude-dev-base` if missing, writes `.env` and `Run-<RunName>.ps1`, git-inits the source; with `-KickoffPrompt` it also prints the fill-in kickoff block (off by default).
 
-**The flags.** `-Docker` builds/uses the container (omit to just stage folders). `-RebuildImage` forces an image rebuild — needed the first time, whenever the Dockerfile changes, and periodically on its own merits: the image bakes the Claude Code CLI (and, for `New-Workspace`, the entrypoint) at build time, so a stale image means stale auth/onboarding behavior. `-SkipArchive` leaves your other `C:\work\*` workspaces alone; **without it the script zips and then deletes them** into `C:\work\archive`. `-Ephemeral` adds `--rm` so the container self-deletes on exit (you can't restart it; `out/` still persists).
+**The flags.** `-Docker` builds/uses the container (omit to just stage folders). `-RebuildImage` forces an image rebuild — needed the first time, whenever the Dockerfile changes, and periodically on its own merits: the image bakes the Claude Code CLI (and, for `New-Workspace`, the entrypoint) at build time, so a stale image means stale auth/onboarding behavior. `-SkipArchive` leaves your other `C:\work\*` workspaces alone; **without it the script zips and then deletes them** into `C:\work\archive`. `-Ephemeral` adds `--rm` so the container self-deletes on exit (you can't restart it; `out/` still persists). `-DevContainer` swaps the hand-rolled Ubuntu base for the Microsoft devcontainers .NET image (container user `vscode` instead of `dev`; separate image name, so both flavors coexist — use `-u vscode` with `exec` there). `-KickoffPrompt` prints the fill-in kickoff block (off by default). `-Engine docker|wslc` picks the container engine (default `docker`; `wslc` is the WSL Containers preview — see prerequisites).
 
 Start it (Terminal 1): `C:\work\<RunName>\Run-<RunName>.ps1`. You land as `dev` in **`/workspace/<RunName>/`** — the run directory, a writable copy; `/source` stays read-only. *(The run segment is in-container only: on the host `out\` is still the tree root, so promote and every host-side habit are unchanged.)*
 
@@ -86,7 +87,7 @@ The manifest is the run's composition:
 
 Layout: `C:\work\<Name>\out\{payload, grade, repos\<name>}`. Each repo is an independent clone — no host-linked worktrees, no shared `.git`.
 
-**The flags.** Same four as above. Note `-Docker` is **opt-in** here: without it you get the folders provisioned and the tool installed, and you run natively.
+**The flags.** Same as above (`-DevContainer`, `-KickoffPrompt`, and `-Engine` included). Note `-Docker` is **opt-in** here: without it you get the folders provisioned and the tool installed, and you run natively.
 
 **Invoking the tool.** The isolated install means bare `grade` isn't on PATH. Either add it for the session —
 ```powershell
@@ -98,7 +99,7 @@ $env:PATH = "C:\work\<Name>\grade-tool;$env:PATH"
 
 ## Filling the kickoff
 
-Both scripts print the kickoff block with brackets (`{{…}}`) to fill. The provisioner auto-fills what it knows (run name, the method/work roots, and the derivable fields); the rest you complete:
+With **`-KickoffPrompt`** (off by default), both scripts print the kickoff block with brackets (`{{…}}`) to fill. The provisioner auto-fills what it knows (run name, the method/work roots, and the derivable fields); the rest you complete:
 
 | Placeholder | What goes there |
 |---|---|
